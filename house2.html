@@ -1,0 +1,45 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Stick City - No. 7</title></head><body>
+<script src="engine.js"></script>
+<script>
+const S=G.S,GY=G.GY,GX=300,M=' /\\_/\\\n( @ @ )\n/|VVV|\\\n /   \\';
+if(S.food2===undefined)S.food2=3;
+let tr=0,talked=0;
+const ok=(t,f)=>({t,f});
+const grey=h=>'<b>Grey stickman</b><br>'+h;
+const begin=()=>{tr=.01};
+const sorry=()=>G.ask(grey('Leave.'),[ok('Leave',()=>{S.grey='left';G.save()}),ok('Don\'t',begin)]);
+const me=()=>G.ask(grey('Do you think mine and yours got abducted by the same anomaly?'),[ok('Yes',()=>G.ask(grey('Then I\'m coming with you.'),[ok('Let\'s go',()=>{S.buddy=true;S.grey='buddy';G.save();G.say('He follows you now.',3)})]))]);
+const stay=()=>G.ask(grey('Something happened to my parents. I want to find out what.'),[ok('Actually, me too',me),ok('I\'m so sorry that happened to you',sorry)]);
+const meet=()=>G.ask(grey('W-who are you?!'),[ok('Stay',stay),ok('Back off',()=>{S.grey='left';G.save();G.say('...fine. Just go.',3)})]);
+const out=()=>{if(tr>0&&tr<4)S.grey='monster';tr=0;S.at=1926;G.save();location.href='index.html'};
+const hall={w:1000,
+ bg(){G.txt('HALLWAY',500,50,18,'#556');G.door(700,'Bedroom');G.door(520,'Kitchen');G.door(900,'Front door','#b9a36a')},
+ items:[{x:700,h:92,label:'Enter bedroom',act(){G.go('bed',140)}},{x:520,h:92,label:'Enter kitchen',act(){G.go('kit',140)}},
+  {x:900,h:92,label:'Go outside',act:out},
+  {get x(){return S.grey=='left'?GX:-999},h:90,label:'Talk',act(){G.say('...please. Just go.',3)}}]};
+const bed=G.room('BEDROOM',700,()=>G.txt('  zZ\n _____________\n|             |\n|_____________|',420,GY-56,16,'#9ab'),
+ [{x:420,h:70,label:'Sleep (+health)',act(){S.health=Math.min(100,S.health+25);S.hunger=Math.max(0,S.hunger-5);G.flicker(700);G.say('You rest a little.',3)}}]);
+const kit=G.room('KITCHEN',520,c=>{c.strokeStyle='#8a8aa0';c.lineWidth=2;c.strokeRect(400,GY-150,60,150);G.txt('FRIDGE',430,GY-158,11,'#778');G.txt('(@) (@) (@)\n___________',570,GY-40,16,'#e0a24a')},
+ [{x:430,h:150,get label(){return 'Grab food ('+S.food2+' left)'},act(){
+  if(S.food2<=0)return G.say('Nothing left but crumbs.',3);
+  S.food2--;S.hunger=Math.min(100,S.hunger+35);G.say('Yum. Hunger restored.',3)}}]);
+G.start({start:'hall',x:800,scenes:{hall,bed,kit},
+ tick(dt){
+  if(G.scn()!='hall')return;
+  if(!S.grey)S.grey='new';
+  if(S.grey=='new'&&!talked&&Math.abs(G.P.x-GX)<170){talked=1;meet();return}
+  if(tr>0){tr+=dt;G.say('GET OUT!  '+Math.max(0,Math.ceil(4-tr)),.3);
+   if(tr>=4){tr=-1;S.grey='monster';S.health=Math.max(5,S.health-60);S.msg='It threw you out of the house...';G.save();G.flicker(900);G.P.lock=true;setTimeout(()=>{S.at=1926;location.href='index.html'},700)}}
+  if(S.grey=='monster'&&Math.abs(G.P.x-GX)<130){S.health-=15*dt;G.say('Get away from it!',.3)}
+ },
+ over(c){
+  if(G.scn()!='hall'||S.buddy)return;
+  const dir=G.P.x<GX?1:-1,mon=S.grey=='monster'||tr>=1||tr<0;
+  if(mon){const k=S.grey=='monster'||tr<0?1:Math.min(1,(tr-1)/3),sz=14+k*10;
+   const s=k<1?M.replace(/[^\n ]/g,ch=>Math.random()<(1-k)*.7?'#%@&'[Math.floor(Math.random()*4)]:ch):M;
+   G.txt(s,GX,GY-sz*3.4,sz,'#e44')}
+  else G.stick(GX+(tr>0?Math.sin(tr*60)*3:0),GY,'#9a9aa8',0,dir,0);
+ }});
+</script></body></html>

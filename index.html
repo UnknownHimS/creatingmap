@@ -16,20 +16,23 @@ function hole(c,x,y,r){
   c.fillText(ramp[Math.min(9,Math.floor(k*6+(1-v)*3))],x+i*11,y+j*11);
  }
 }
+function home(c,x0,name){c.strokeStyle='#8a8aa0';c.lineWidth=2;const g=G.GY;
+ c.strokeRect(x0,g-160,260,160);c.beginPath();c.moveTo(x0-15,g-160);c.lineTo(x0+130,g-250);c.lineTo(x0+275,g-160);c.closePath();c.stroke();
+ c.strokeRect(x0+100,g-92,52,92);c.strokeRect(x0+25,g-130,50,40);c.strokeRect(x0+180,g-130,50,40);G.txt(name,x0+130,g-180,16,'#aab')}
 function town(c){
- for(let i=0;i<70;i++)G.txt('.',(i*379)%1500,(i*97)%190+10,14,'#667');
+ for(let i=0;i<140;i++)G.txt('.',(i*379)%3500,(i*97)%190+10,14,'#667');
  G.txt('( )',1330,70,26,'#99a');
- c.strokeStyle='#8a8aa0';c.lineWidth=2;
- c.strokeRect(50,G.GY-160,260,160);
- c.beginPath();c.moveTo(35,G.GY-160);c.lineTo(180,G.GY-250);c.lineTo(325,G.GY-160);c.closePath();c.stroke();
- c.strokeRect(150,G.GY-92,52,92);c.strokeRect(75,G.GY-130,50,40);c.strokeRect(230,G.GY-130,50,40);
- G.txt('HOME',180,G.GY-180,16,'#aab');
- [620,1250].forEach(x=>G.txt(' ,-.\n  |\n  |\n  |\n  |\n  |',x,G.GY-84,16,'#778'));
- G.txt('Stick City  >>>',900,G.GY+40,14,'#556');
+ home(c,50,'HOME');home(c,1800,'No. 7');
+ [560,700,860,1010,1170,1330,1480,2260,2420,2580,2740,2900].forEach(x=>G.txt('  /\\\n /**\\\n/****\\\n  ||',x,G.GY-62,18,'#3f6b4a'));
+ [620,1250,2100,3000].forEach(x=>G.txt(' ,-.\n  |\n  |\n  |\n  |\n  |',x,G.GY-84,16,'#778'));
+ G.txt('______\n|____|\n |  |',3150,G.GY-30,16,'#a88');
 }
 G.start({
- start:'outside',x:intro?700:176,lock:intro,
- scenes:{outside:{w:1500,bg:town,items:[{x:176,h:92,label:'Enter house',act(){G.save();location.href='house.html'}}]}},
+ start:'outside',x:intro?700:(G.S.at||176),lock:intro,
+ scenes:{outside:{w:3500,bg:town,items:[
+  {x:176,h:92,label:'Enter house',act(){G.S.at=176;G.save();location.href='house.html'}},
+  {x:1926,h:92,label:'Enter house',act(){G.S.at=1926;G.save();location.href='house2.html'}},
+  {x:3150,h:40,label:'Sit on bench',act(){G.S.sit=(G.S.sit||0)+1;G.sit();G.S.health=Math.min(100,G.S.health+5);G.say(G.S.sit==1?'Chilling out here...':'It just feels nice.',3)}}]}},
  tick(dt){
   if(done)return;it+=dt;
   if(it>.3&&stage==0){stage=1;G.say('Mom... Dad...',2.2)}

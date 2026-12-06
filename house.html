@@ -1,0 +1,23 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Stick City - Home</title></head><body>
+<script src="engine.js"></script>
+<script>
+const GY=G.GY,D=[{n:'Bedroom',x:860,s:'bed'},{n:'Kitchen',x:520,s:'kit'},{n:'Living room',x:180,s:'liv'}];
+function door(c,x,l,col='#8a8aa0'){c.strokeStyle=col;c.lineWidth=2;c.strokeRect(x-26,GY-92,52,92);G.txt('o',x+16,GY-44,14,col);if(l)G.txt(l,x,GY-104,13,'#778')}
+const hall={w:1300,
+ bg(c){G.txt('HALLWAY',650,50,18,'#556');D.forEach(d=>door(c,d.x,d.n));door(c,1180,'Front door','#b9a36a');G.txt('[ ? ]',350,GY-120,16,'#445');G.txt('[ ? ]',1020,GY-120,16,'#445')},
+ items:[...D.map(d=>({x:d.x,h:92,label:'Enter '+d.n.toLowerCase(),act(){G.go(d.s,140)}})),
+  {x:1180,h:92,label:'Go outside',act(){G.save();location.href='index.html'}}]};
+const room=(name,fx,bg,items)=>({w:700,bg(c){G.txt(name,350,50,18,'#556');door(c,70,'');bg(c)},
+ items:[{x:70,h:92,label:'Back to hallway',act(){G.go('hall',fx)}},...items]});
+const bed=room('BEDROOM',860,c=>G.txt('  zZ\n _____________\n|             |\n|_____________|',420,GY-56,16,'#9ab'),
+ [{x:420,h:70,label:'Sleep (+health)',act(){G.S.health=Math.min(100,G.S.health+25);G.S.hunger=Math.max(0,G.S.hunger-5);G.flicker(700);G.say('You rest a little. Health up.',3)}}]);
+const kit=room('KITCHEN',520,c=>{c.strokeStyle='#8a8aa0';c.lineWidth=2;c.strokeRect(400,GY-150,60,150);G.txt('FRIDGE',430,GY-158,11,'#778');G.txt('(@) (@) (@)\n___________',570,GY-40,16,'#e0a24a')},
+ [{x:430,h:150,get label(){return 'Grab food ('+G.S.food+' left)'},act(){
+  if(G.S.food<=0)return G.say('Nothing left but crumbs.',3);
+  G.S.food--;G.S.hunger=Math.min(100,G.S.hunger+35);G.say('Yum. Hunger restored.',3)}}]);
+const liv=room('LIVING ROOM',180,c=>{G.txt(' _______\n/_______\\\n|       |',300,GY-52,16,'#778');G.txt('[=]\n/ \\',520,GY-40,18,'#cfe')},
+ [{x:520,h:60,label:'Read notes',act(){G.S.notes=true;G.save();G.panel('<b>Dad\'s notes</b><br><br>We saw something happen to the world. A tear in the sky. An anomaly.<br><br>We told the wrong people. Now the government is trying to erase us.<br><br>If you are reading this: do not trust the men in grey.')}}]);
+G.start({start:'hall',x:1100,scenes:{hall,bed,kit,liv}});
+</script></body></html>

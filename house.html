@@ -8,7 +8,7 @@ function door(c,x,l,col='#8a8aa0'){c.strokeStyle=col;c.lineWidth=2;c.strokeRect(
 const hall={w:1300,
  bg(c){G.txt('HALLWAY',650,50,18,'#556');D.forEach(d=>door(c,d.x,d.n));door(c,1180,'Front door','#b9a36a');G.txt('[ ? ]',350,GY-120,16,'#445');G.txt('[ ? ]',1020,GY-120,16,'#445')},
  items:[...D.map(d=>({x:d.x,h:92,label:'Enter '+d.n.toLowerCase(),act(){G.go(d.s,140)}})),
-  {x:1180,h:92,label:'Go outside',act(){G.save();location.href='index.html'}}]};
+  {x:1180,h:92,label:'Go outside',act(){G.S.at=176;G.save();location.href='index.html'}}]};
 const room=(name,fx,bg,items)=>({w:700,bg(c){G.txt(name,350,50,18,'#556');door(c,70,'');bg(c)},
  items:[{x:70,h:92,label:'Back to hallway',act(){G.go('hall',fx)}},...items]});
 const bed=room('BEDROOM',860,c=>G.txt('  zZ\n _____________\n|             |\n|_____________|',420,GY-56,16,'#9ab'),

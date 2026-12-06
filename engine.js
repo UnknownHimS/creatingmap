@@ -17,19 +17,24 @@ button:active{background:#2a2a3c}#ba{flex:2;font-size:15px}button:disabled{opaci
 @media (orientation:landscape){#app{padding:0;gap:0}#c{position:fixed;inset:0;width:100%;height:100%;aspect-ratio:auto;object-fit:contain;border:0;border-radius:0}
 #hud{position:fixed;top:6px;left:12px;right:12px;z-index:2;opacity:.9}#ctl{position:fixed;left:0;right:0;bottom:0;padding:8px 14px;z-index:2;pointer-events:none}
 #ctl button{flex:none;width:76px;height:62px;opacity:.7;pointer-events:auto}#ctl #ba{margin-left:auto;width:auto;padding:0 16px;margin-right:8px}}
+#opts{position:fixed;left:50%;bottom:112px;transform:translateX(-50%);display:none;flex-direction:column;gap:8px;z-index:5;width:min(88vw,440px)}
+#opts button{flex:none;height:auto;min-height:48px;padding:10px 14px;font-size:15px;opacity:1;animation:pop .18s ease-out}
+@keyframes pop{from{transform:scale(.85);opacity:0}}
+@media (orientation:landscape){#opts{bottom:14px;width:min(44vw,340px)}}
+#rs{flex:none;width:36px;height:36px;padding:0;font-size:18px;border-radius:50%;align-self:center;opacity:.8}
 #hint{display:none;text-align:center;font-size:12px;color:#889}@media (orientation:portrait){#hint{display:block}}`;
 const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 const app=document.createElement('div');
-app.innerHTML=`<div id=app><div id=hud><div class=bar>HEALTH<i id=hb><b></b></i></div><div class=bar>HUNGER<i id=gb><b></b></i></div></div><div id=hint>↻ Rotate your phone for a bigger view</div><canvas id=c></canvas><div id=ctl><button id=bl>◀</button><button id=br>▶</button><button id=ba disabled>-</button><button id=bj>⤒</button></div></div><div id=panel><div id=card></div></div><div id=fl></div>`;
+app.innerHTML=`<div id=app><div id=hud><div class=bar>HEALTH<i id=hb><b></b></i></div><div class=bar>HUNGER<i id=gb><b></b></i></div><button id=rs>↻</button></div><div id=hint>↻ Rotate your phone for a bigger view</div><canvas id=c></canvas><div id=ctl><button id=bl>◀</button><button id=br>▶</button><button id=ba disabled>-</button><button id=bj>⤒</button></div></div><div id=opts></div><div id=panel><div id=card></div></div><div id=fl></div>`;
 document.body.appendChild(app);
 const $=id=>document.getElementById(id);
 const S={hunger:80,health:100,food:3,intro:false,notes:false};
 try{Object.assign(S,JSON.parse(localStorage.getItem('stick')||'{}'))}catch(e){}
-const save=()=>{try{localStorage.setItem('stick',JSON.stringify(S))}catch(e){}};
+const save=()=>{if(dead)return;try{localStorage.setItem('stick',JSON.stringify(S))}catch(e){}};
 const cv=$('c'),c=cv.getContext('2d'),W=800,H=400,GY=330;cv.width=W;cv.height=H;
 const P={x:0,y:GY,vy:0,dir:1,t:0,lock:false,sit:0},K={l:0,r:0},B={x:0,t:0,dir:1,st:0,nx:6,on:0,say:''};
 const LINES=['Do you think they are okay?','I keep hearing a hum...','Stay close.','Nice night for a mystery.','I am hungry. You?','Grey suits me, huh?','Think the government is watching?'];
-let cfg,sc,scn,cam=0,msg='',msgT=0,near=null,sv=0,last=0;
+let dead=0,rsT=0,talk=0,dl=null,cfg,sc,scn,cam=0,msg='',msgT=0,near=null,sv=0,last=0;
 const say=(m,d=3)=>{msg=m;msgT=d};
 function flicker(ms=900){const f=$('fl');f.style.setProperty('--d',ms+'ms');f.className='';void f.offsetWidth;f.className='on'}
 function panel(h){$('card').innerHTML=h+'<button id=cl>Close</button>';$('panel').style.display='flex';$('cl').onclick=()=>$('panel').style.display='none'}
@@ -46,7 +51,7 @@ addEventListener('keyup',e=>{if(e.key=='ArrowLeft')K.l=0;if(e.key=='ArrowRight')
 addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('pagehide',save);
 function update(dt){
- if($('panel').style.display==='flex')return;
+ if(talk||$('panel').style.display==='flex')return;
  if(P.sit>0)P.sit-=dt;
  if(S.buddy){if(!B.on){B.on=1;B.x=P.x-40}const d=P.x-P.dir*55-B.x;
   if(Math.abs(d)>6){B.x+=Math.sign(d)*Math.min(Math.abs(d),235*dt);B.dir=Math.sign(d);B.t+=dt*11}else B.t=0;
@@ -83,14 +88,20 @@ function draw(){
  if(S.buddy&&B.on)stick(B.x,GY,'#9a9aa8',B.t,B.dir,0);
  if(near)txt('▼ '+near.label,near.x,GY-(near.h||100)-14,13,'#ffe9a8');
  c.restore();
- if(msgT>0)bub(P.x,P.y-128,msg,'#fffe');
+ if(dl)bub(dl.who=='P'?P.x:dl.x,(dl.who=='P'?P.y:GY)-128,dl.text,dl.who=='P'?'#fffe':'#c9c9d6');else if(msgT>0)bub(P.x,P.y-128,msg,'#fffe');
  if(S.buddy&&B.st>0)bub(B.x,GY-168,B.say,'#c9c9d6');
 }
 function bub(x,y,m,f){c.font='bold 15px ui-monospace,monospace';c.textAlign='center';const w=c.measureText(m).width+22,bx=Math.max(w/2+4,Math.min(W-w/2-4,x-cam));c.fillStyle=f;c.fillRect(bx-w/2,y,w,28);c.fillStyle='#111';c.fillText(m,bx,y+19)}
 function door(x,l,col='#8a8aa0'){c.strokeStyle=col;c.lineWidth=2;c.strokeRect(x-26,GY-92,52,92);txt('o',x+16,GY-44,14,col);if(l)txt(l,x,GY-104,13,'#778')}
 const room=(name,fx,bg,items)=>({w:700,bg(){txt(name,350,50,18,'#556');door(70,'');bg(c)},items:[{x:70,h:92,label:'Back to hallway',act(){G.go('hall',fx)}},...items]});
 function loop(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;update(dt);draw();requestAnimationFrame(loop)}
-window.G={S,P,B,GY,W,save,say,flicker,panel,txt,stick,door,room,scn:()=>scn,sit(){P.sit=3},
+function reset(){dead=1;try{localStorage.removeItem('stick')}catch(e){}location.href='index.html'}
+function gameover(m){talk=1;$('card').innerHTML='<b>'+m+'</b><br><br>Game over.<button id=cl>Restart</button>';$('panel').style.display='flex';$('cl').onclick=reset}
+$('rs').onclick=()=>{const b=$('rs');if(rsT){reset();return}b.textContent='?';b.style.background='#6a2230';rsT=setTimeout(()=>{rsT=0;b.textContent='↻';b.style.background=''},2500)};
+function line(who,x,text,next){talk=1;dl={who,x,text};setTimeout(()=>{dl=null;talk=0;next&&next()},Math.max(1800,text.length*60))}
+function pick(o){talk=1;const b=$('opts');b.innerHTML=o.map((q,i)=>'<button data-i='+i+'>'+q.t+'</button>').join('');b.style.display='flex';
+ b.querySelectorAll('button').forEach(k=>k.onclick=()=>{b.style.display='none';const q=o[k.dataset.i];line('P',0,q.t,q.f)})}
+window.G={gameover,reset,line,pick,S,P,B,GY,W,save,say,flicker,panel,txt,stick,door,room,scn:()=>scn,sit(){P.sit=3},
  ask(h,o){$('card').innerHTML=h+o.map((b,i)=>'<button class=ch data-i='+i+'>'+b.t+'</button>').join('');$('panel').style.display='flex';
   $('card').querySelectorAll('.ch').forEach(b=>b.onclick=()=>{$('panel').style.display='none';const f=o[b.dataset.i].f;f&&f()})},
  go(n,x){flicker(500);sc=cfg.scenes[n];scn=n;P.x=x;B.x=x-40;K.l=K.r=0},
